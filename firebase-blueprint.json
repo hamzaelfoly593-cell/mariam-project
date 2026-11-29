@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "High school student profile (photo, Arabic name, grade level) for مدرسة عزبة البوصه الثانويه المشتركه.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Document identifier matching /^[a-zA-Z0-9_\\-]+$/",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentCode": {
+          "type": "string",
+          "description": "Student number such as #001 or #251",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Student full display name in Arabic",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "gradeLevel": {
+          "type": "string",
+          "description": "High school grade level",
+          "enum": [
+            "الأول الثانوي",
+            "الثاني الثانوي",
+            "الثالث الثانوي"
+          ]
+        },
+        "gender": {
+          "type": "string",
+          "description": "Student gender for boys-first ordering and filtering",
+          "enum": [
+            "male",
+            "female"
+          ]
+        },
+        "avatarKey": {
+          "type": "string",
+          "description": "Avatar visual preset key",
+          "enum": [
+            "monogram",
+            "portrait_1",
+            "portrait_2",
+            "portrait_3",
+            "portrait_4"
+          ]
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "description": "Safe https URL or compressed JPEG/PNG/WebP data URL for student portrait",
+          "maxLength": 120000
+        },
+        "visibility": {
+          "type": "string",
+          "description": "Showcase visibility status",
+          "enum": [
+            "public",
+            "archived"
+          ]
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Admin UID who created the record",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "id",
+        "studentCode",
+        "fullName",
+        "gradeLevel",
+        "avatarKey",
+        "photoDataUrl",
+        "visibility",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HiddenBaseStudent": {
+      "title": "HiddenBaseStudent",
+      "description": "Publicly readable tombstone marker containing only the static base student ID (stu-001..stu-250) hidden by the admin, with zero PII or archived student details.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Base student document identifier matching /^stu-[0-9]{3}$/",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^stu-[0-9]{3}$"
+        },
+        "visibility": {
+          "type": "string",
+          "description": "Always public so visitors can hide archived baseline cards without exposing archived student details",
+          "enum": [
+            "public"
+          ]
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Admin UID who hid the base student",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": [
+        "id",
+        "visibility",
+        "createdBy",
+        "createdAt"
+      ]
+    },
+    "SiteSetting": {
+      "title": "SiteSetting",
+      "description": "Public showcase display settings managed by admin (such as custom hero banner photo).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["hero"]
+        },
+        "heroPhotoDataUrl": {
+          "type": "string",
+          "description": "Safe https URL or compressed JPEG/PNG/WebP data URL for hero banner image",
+          "maxLength": 500000
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "heroPhotoDataUrl", "visibility", "updatedBy", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted administrator marker document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["uid", "role"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": {
+        "$ref": "#/entities/Student"
+      },
+      "description": "Admin-managed Arabic-only student cards for مدرسة عزبة البوصه الثانويه المشتركه."
+    },
+    "/hiddenBaseStudents/{studentId}": {
+      "schema": {
+        "$ref": "#/entities/HiddenBaseStudent"
+      },
+      "description": "Publicly readable tombstone IDs for archived baseline students so public visitors immediately hide them."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/SiteSetting"
+      },
+      "description": "Admin-managed public site settings (hero banner photo)."
+    },
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Server-provisioned administrator allowlist documents."
+    }
+  }
+}

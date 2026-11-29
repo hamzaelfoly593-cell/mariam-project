@@ -1,0 +1,229 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidBaseStudentId(id) {
+      return id is string && id.size() == 7 && id.matches('^stu-[0-9]{3}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Pure token check (no DB reads) — safe for allow list
+    function isBootstrapAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'hamzaelfoly593@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrapAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidGradeLevel(gradeLevel) {
+      return gradeLevel in [
+        'الأول الثانوي',
+        'الثاني الثانوي',
+        'الثالث الثانوي'
+      ];
+    }
+
+    function isValidGender(gender) {
+      return gender in ['male', 'female'];
+    }
+
+    function isValidAvatarKey(avatarKey) {
+      return avatarKey in ['monogram', 'portrait_1', 'portrait_2', 'portrait_3', 'portrait_4'];
+    }
+
+    function isValidVisibility(visibility) {
+      return visibility in ['public', 'archived'];
+    }
+
+    function isValidPhotoUrl(url) {
+      return url is string && url.size() <= 120000 && (
+        url == '' ||
+        url.matches('^https://.*') ||
+        url.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+      );
+    }
+
+    function isValidHeroPhotoUrl(url) {
+      return url is string && url.size() <= 500000 && (
+        url == '' ||
+        url.matches('^https://.*') ||
+        url.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+      );
+    }
+
+    function isValidStudentFields(data) {
+      return data.keys().hasAll([
+          'id',
+          'studentCode',
+          'fullName',
+          'gradeLevel',
+          'avatarKey',
+          'photoDataUrl',
+          'visibility',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'studentCode',
+          'fullName',
+          'gradeLevel',
+          'gender',
+          'avatarKey',
+          'photoDataUrl',
+          'visibility',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.studentCode is string && data.studentCode.size() >= 2 && data.studentCode.size() <= 16 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.gradeLevel is string && isValidGradeLevel(data.gradeLevel) &&
+        (!('gender' in data) || (data.gender is string && isValidGender(data.gender))) &&
+        data.avatarKey is string && isValidAvatarKey(data.avatarKey) &&
+        isValidPhotoUrl(data.photoDataUrl) &&
+        data.visibility is string && isValidVisibility(data.visibility) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudentCreate(data, studentId) {
+      return isValidStudentFields(data) &&
+        data.id == studentId &&
+        data.createdBy == request.auth.uid &&
+        data.createdAt == request.time &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidStudentUpdate(data, prev, studentId) {
+      return isValidStudentFields(data) &&
+        data.id == studentId &&
+        data.id == prev.id &&
+        data.createdBy == prev.createdBy &&
+        data.createdAt == prev.createdAt &&
+        data.updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentCode',
+          'fullName',
+          'gradeLevel',
+          'gender',
+          'avatarKey',
+          'photoDataUrl',
+          'visibility',
+          'updatedAt'
+        ]);
+    }
+
+    function isValidHiddenBaseCreate(data, studentId) {
+      return data.keys().hasAll([
+          'id',
+          'visibility',
+          'createdBy',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'visibility',
+          'createdBy',
+          'createdAt'
+        ]) &&
+        isValidBaseStudentId(data.id) &&
+        data.id == studentId &&
+        data.visibility is string && data.visibility == 'public' &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdBy == request.auth.uid &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidSiteHeroSetting(data) {
+      return data.keys().hasAll([
+          'id',
+          'heroPhotoDataUrl',
+          'visibility',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'heroPhotoDataUrl',
+          'visibility',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.id is string && data.id == 'hero' &&
+        isValidHeroPhotoUrl(data.heroPhotoDataUrl) &&
+        data.visibility is string && data.visibility == 'public' &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // Students Collection: Public showcase read (when visibility == 'public'), Admin-only write
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isBootstrapAdmin();
+      allow create: if isSignedIn() && isValidId(studentId) && isValidStudentCreate(incoming(), studentId) && isAdmin();
+      allow update: if isSignedIn() && isValidId(studentId) && isValidStudentUpdate(incoming(), existing(), studentId) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(studentId) && isAdmin();
+    }
+
+    // Hidden Base Students Collection: Public tombstones (ID-only, zero PII) so visitors hide archived baseline cards
+    match /hiddenBaseStudents/{studentId} {
+      allow get: if isValidBaseStudentId(studentId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isBootstrapAdmin();
+      allow create: if isSignedIn() && isValidBaseStudentId(studentId) && isValidHiddenBaseCreate(incoming(), studentId) && isAdmin();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidBaseStudentId(studentId) && isAdmin();
+    }
+
+    // Site Settings Collection: Public hero banner photo (single 'hero' document), Admin-only write
+    match /siteSettings/{settingId} {
+      allow get: if settingId == 'hero' && (resource == null || existing().visibility == 'public' || isAdmin());
+      allow list: if false;
+      allow create: if isSignedIn() && settingId == 'hero' && isValidSiteHeroSetting(incoming()) && isAdmin();
+      allow update: if isSignedIn() && settingId == 'hero' && isValidSiteHeroSetting(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['heroPhotoDataUrl', 'updatedBy', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && settingId == 'hero' && isAdmin();
+    }
+
+    // Admins Collection: Read own marker or admin read, client writes forbidden
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

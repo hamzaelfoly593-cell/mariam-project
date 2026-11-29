@@ -1,0 +1,90 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Cairo", "IBM Plex Sans Arabic", sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", "Cairo", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --font-ruqaa: "Aref Ruqaa", serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-ruqaa {
+    font-family: var(--font-ruqaa);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes marquee-rtl {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(50%);
+  }
+}
+
+.animate-marquee-rtl {
+  display: flex;
+  width: max-content;
+  animation: marquee-rtl 36s linear infinite;
+}
+
+.animate-marquee-rtl:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee-rtl {
+    animation: none;
+  }
+}
+
+body.visitor-protected {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body.visitor-protected input,
+body.visitor-protected textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+body.visitor-protected img,
+body.visitor-protected canvas {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+
+@media print {
+  body.visitor-protected #root {
+    display: none !important;
+  }
+  body.visitor-protected::after {
+    content: "حماية الخصوصية: طباعة أو حفظ صور الطلاب غير مسموح للزوار.";
+    display: block;
+    padding: 3rem;
+    text-align: center;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #09090B;
+  }
+}

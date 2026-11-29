@@ -1,0 +1,6 @@
+{
+  "name": "نخبة ٢٥٠ | معرض طلاب الدفعة",
+  "description": "منصة تفاعلية متحركة لمدرسة عزبة البوصه الثانويه المشتركه تعرض صور وأسماء الطلاب المشاركين في مشروع مادة الرياضيات تحت إشراف معلمة الرياضيات Mis Mariam Abdelqawy، مع تصفح مفتوح للجميع وصلاحيات إدارة كاملة للمشرف.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
