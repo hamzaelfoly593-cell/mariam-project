@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Check, Copy, Download, QrCode, RefreshCw, X } from 'lucide-react';
 
 export const PUBLIC_VISITOR_SITE_URL =
-  'https://ais-pre-akicmep3cx6lj2cn6svhkz-934798749312.europe-west2.run.app';
+  'https://hamzaelfoly593-cell.github.io/mariam-project/';
 
 const QR_DOWNLOAD_FILENAME = 'ezbet-elbosa-math-project-qr.png';
 
