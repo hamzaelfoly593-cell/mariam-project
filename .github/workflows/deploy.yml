@@ -20,8 +20,8 @@ jobs:
           node-version: 22
       - run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Fix asset paths for Pages base
-        run: sed -i "s#'/src/assets#'/mariam-project/src/assets#g" src/App.tsx src/components/StudentAvatar.tsx
-      - run: npm run build -- --base=/mariam-project/
+        run: sed -i "s#'/src/assets#'/mis-mariam-abdelqawy-project/src/assets#g" src/App.tsx src/components/StudentAvatar.tsx
+      - run: npm run build -- --base=/mis-mariam-abdelqawy-project/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
