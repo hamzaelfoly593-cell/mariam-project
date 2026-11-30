@@ -10,6 +10,7 @@ import {
 import {
   doc,
   Firestore,
+  getDoc,
   getDocFromServer,
   getFirestore,
   initializeFirestore,
@@ -53,14 +54,24 @@ function createResilientFirestore(): Firestore {
 export const db = createResilientFirestore();
 export const auth = getAuth(app);
 
-export const ADMIN_EMAIL = 'hamzaelfoly593@gmail.com';
-
-export function isAuthorizedAdmin(user: User | null): boolean {
-  if (!user) return false;
-  return (
-    user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() &&
-    user.emailVerified === true
-  );
+export async function verifyAdminAccess(user: User | null): Promise<boolean> {
+  if (!user || user.emailVerified !== true) return false;
+  const probeRef = doc(db, 'admins', 'verify');
+  try {
+    await getDocFromServer(probeRef);
+    return true;
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code ?? '';
+    if (code === 'permission-denied') {
+      return false;
+    }
+    try {
+      await getDoc(probeRef);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }
 
 export enum OperationType {

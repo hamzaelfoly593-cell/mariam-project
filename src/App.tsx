@@ -34,9 +34,9 @@ import {
   auth,
   db,
   handleFirestoreError,
-  isAuthorizedAdmin,
   OperationType,
   signOutAdmin,
+  verifyAdminAccess,
 } from './firebase';
 import {
   BLUEPRINT_LIMITS,
@@ -148,7 +148,7 @@ export default function App() {
     return 'light';
   });
 
-  const isAdmin = isAuthorizedAdmin(user);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const toggleTheme = () => {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
@@ -186,11 +186,31 @@ export default function App() {
   };
 
   useEffect(() => {
+    let active = true;
+    let authSeq = 0;
+
     const unsub = onAuthStateChanged(auth, (currentUser) => {
+      const seq = ++authSeq;
       setUser(currentUser);
-      setAuthReady(true);
+
+      if (!currentUser) {
+        if (!active) return;
+        setIsAdmin(false);
+        setAuthReady(true);
+        return;
+      }
+
+      void verifyAdminAccess(currentUser).then((authorized) => {
+        if (!active || seq !== authSeq) return;
+        setIsAdmin(authorized);
+        setAuthReady(true);
+      });
     });
-    return () => unsub();
+
+    return () => {
+      active = false;
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
@@ -909,9 +929,9 @@ export default function App() {
             <div className="space-y-1">
               <div className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
                 {isAdmin
-                  ? `وضع المشرف النشط · ${user?.email}`
+                  ? 'وضع المشرف النشط · صلاحيات الإدارة مفعلة'
                   : user
-                    ? `عرض الزوار (${user.email} ليس حساب مشرف)`
+                    ? 'عرض الزوار · هذا الحساب ليس حساب مشرف'
                     : 'العرض العام المفتوح للزوار'}
               </div>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">

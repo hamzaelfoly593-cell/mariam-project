@@ -179,14 +179,6 @@ export function SiteQrSection({ onNotify }: SiteQrSectionProps) {
               امسح الباركود بكاميرا الهاتف لفتح الموقع العام مباشرة، أو حمّل صورة الباركود الصافية بجودة عالية لمشاركتها أو طباعتها.
             </p>
 
-            <div
-              dir="ltr"
-              className="font-mono text-xs text-zinc-600 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3.5 py-2.5 truncate max-w-xl mx-auto md:mx-0 select-all"
-              title={PUBLIC_VISITOR_SITE_URL}
-            >
-              {PUBLIC_VISITOR_SITE_URL}
-            </div>
-
             <div className="pt-2 flex flex-wrap items-center justify-center md:justify-start gap-3">
               <button
                 type="button"
@@ -330,14 +322,6 @@ export function SiteQrModal({ open, onClose, onNotify }: SiteQrModalProps) {
               <p className="text-xs text-zinc-500 dark:text-zinc-400 text-center">
                 امسح الكود بكاميرا الهاتف لفتح صفحة طلاب المشروع مباشرة
               </p>
-
-              <div
-                dir="ltr"
-                className="w-full font-mono text-[11px] text-zinc-600 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-center truncate select-all"
-                title={PUBLIC_VISITOR_SITE_URL}
-              >
-                {PUBLIC_VISITOR_SITE_URL}
-              </div>
             </div>
 
             <div className="mt-6 pt-5 border-t border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">

@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { KeyRound, Lock, Mail, X } from 'lucide-react';
 import {
-  ADMIN_EMAIL,
   signInAdminWithGoogle,
   signInAdminWithPassword,
   signOutAdmin,
+  verifyAdminAccess,
 } from '../firebase';
 
 interface AdminLoginModalProps {
@@ -15,13 +15,18 @@ interface AdminLoginModalProps {
 }
 
 export function AdminLoginModal({ open, onClose, onSuccess }: AdminLoginModalProps) {
-  const [email, setEmail] = useState(ADMIN_EMAIL);
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setEmail('');
+      setPassword('');
+      setErrorMsg(null);
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -34,10 +39,11 @@ export function AdminLoginModal({ open, onClose, onSuccess }: AdminLoginModalPro
     setLoading(true);
     try {
       const cred = await signInAdminWithGoogle();
-      if (cred.user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+      const authorized = await verifyAdminAccess(cred.user);
+      if (!authorized) {
         await signOutAdmin();
         setErrorMsg(
-          `عذراً، هذا الحساب (${cred.user.email}) غير مصرح له بالإضافة. الدخول للإضافة مقتصر على حساب المشرف فقط.`
+          'عذراً، هذا الحساب غير مصرح له بالإدارة. الدخول للإضافة مقتصر على حساب المشرف فقط.'
         );
         return;
       }
@@ -67,11 +73,6 @@ export function AdminLoginModal({ open, onClose, onSuccess }: AdminLoginModalPro
     setLoading(true);
     try {
       const cred = await signInAdminWithPassword(trimmedEmail, password);
-      if (cred.user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-        await signOutAdmin();
-        setErrorMsg('هذا الحساب غير مصرح له بإضافة الطلاب. الدخول متاح لحساب المشرف فقط.');
-        return;
-      }
       if (!cred.user.emailVerified) {
         await signOutAdmin();
         setErrorMsg(
@@ -79,6 +80,13 @@ export function AdminLoginModal({ open, onClose, onSuccess }: AdminLoginModalPro
         );
         return;
       }
+      const authorized = await verifyAdminAccess(cred.user);
+      if (!authorized) {
+        await signOutAdmin();
+        setErrorMsg('هذا الحساب غير مصرح له بإضافة الطلاب. الدخول متاح لحساب المشرف فقط.');
+        return;
+      }
+      setEmail('');
       setPassword('');
       onSuccess();
       onClose();
@@ -182,9 +190,10 @@ export function AdminLoginModal({ open, onClose, onSuccess }: AdminLoginModalPro
                     id="admin-email"
                     type="email"
                     dir="ltr"
+                    autoComplete="username"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@example.com"
+                    placeholder="أدخل البريد الإلكتروني للمشرف"
                     className="w-full pr-9 pl-3 py-2.5 text-sm border border-zinc-200 dark:border-zinc-800 rounded-lg bg-white dark:bg-zinc-950 text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                     required
                   />
